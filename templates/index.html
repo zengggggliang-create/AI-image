@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>商业视觉 Agent</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050505;
+      --side: #0d0d0d;
+      --panel: #121212;
+      --panel-soft: #191919;
+      --line: rgba(255, 255, 255, 0.1);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --text: #f4f4f2;
+      --muted: #a7a7a1;
+      --muted-soft: #6f6f6a;
+      --accent: #f3efe4;
+      --accent-ink: #151513;
+      --ok: #70d6a3;
+      --danger: #ff9b7a;
+      --shadow: 0 24px 90px rgba(0, 0, 0, 0.48);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      color: var(--text);
+      font-family: "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.09), transparent 34%),
+        radial-gradient(circle at 85% 70%, rgba(110, 110, 104, 0.12), transparent 32%),
+        var(--bg);
+      overflow: hidden;
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+
+    .boot-fallback {
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      padding: 24px;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .boot-card {
+      width: min(520px, 100%);
+      padding: 28px;
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      background: rgba(18, 18, 18, 0.92);
+      box-shadow: var(--shadow);
+    }
+
+    .boot-card h1 {
+      margin: 0 0 12px;
+      font-size: 26px;
+      letter-spacing: -0.04em;
+    }
+
+    .boot-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    body.app-ready .boot-fallback {
+      display: none;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 292px minmax(0, 1fr);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+      height: 100vh;
+      overflow: hidden;
+      padding: 20px 14px;
+      background: rgba(13, 13, 13, 0.96);
+      border-right: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px 12px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 760;
+      letter-spacing: -0.04em;
+    }
+
+    .brand-subtitle {
+      margin-top: 4px;
+      color: var(--muted-soft);
+      font-size: 12px;
+    }
+
+    .side-action {
+      width: 100%;
+      justify-content: flex-start;
+      border-radius: 14px;
+      background: #2a2a2a !important;
+      border-color: transparent !important;
+      color: var(--text) !important;
+    }
+
+    .side-section {
+      display: grid;
+      gap: 8px;
+    }
+
+    .brand,
+    .side-action,
+    .side-section {
+      flex-shrink: 0;
+    }
+
+    .history-section {
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      flex-direction: column;
+    }
+
+    .side-label {
+      padding: 0 10px;
+      color: var(--muted-soft);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .nav-item,
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 10px;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+
+    .nav-item:hover,
+    .history-item:hover,
+    .nav-item.active {
+      color: var(--text);
+      background: #202020;
+      border-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .history-list {
+      display: grid;
+      flex: 1 1 auto;
+      gap: 8px;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-right: 2px;
+    }
+
+    .history-thumb {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #222;
+    }
+
+    .history-meta {
+      min-width: 0;
+    }
+
+    .history-title {
+      overflow: hidden;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .history-caption {
+      margin-top: 2px;
+      color: var(--muted-soft);
+      font-size: 12px;
+    }
+
+    .account {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      gap: 10px;
+      padding: 12px 10px 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .avatar {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 50%;
+      background: #c4a15b;
+      color: #15120c;
+      font-weight: 800;
+    }
+
+    .main {
+      display: grid;
+      grid-template-rows: 64px minmax(0, 1fr);
+      min-width: 0;
+      height: 100vh;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.72);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(7, 7, 7, 0.78);
+      backdrop-filter: blur(18px);
+    }
+
+    .page-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #111;
+    }
+
+    .page-tab {
+      padding: 8px 14px;
+      border: 0;
+      border-radius: 999px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      font-weight: 650;
+    }
+
+    .page-tab.active {
+      color: var(--accent-ink);
+      background: var(--accent);
+    }
+
+    .runtime {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 16px rgba(112, 214, 163, 0.85);
+    }
+
+    .content {
+      min-height: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding: 26px 26px 180px;
+    }
+
+    .studio {
+      display: grid;
+      min-height: calc(100vh - 116px);
+      max-width: 1180px;
+      margin: 0 auto;
+      padding-bottom: 36px;
+    }
+
+    .welcome {
+      display: grid;
+      place-items: center;
+      min-height: 360px;
+      text-align: center;
+    }
+
+    .welcome h1 {
+      margin: 0;
+      font-size: clamp(34px, 5vw, 58px);
+      line-height: 1;
+      letter-spacing: -0.065em;
+    }
+
+    .welcome p {
+      margin: 16px auto 0;
+      max-width: 620px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    .message-list {
+      display: grid;
+      gap: 18px;
+      align-content: start;
+      padding: 10px 0 24px;
+    }
+
+    .message {
+      max-width: 860px;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--panel);
+      box-shadow: 0 14px 50px rgba(0, 0, 0, 0.22);
+    }
+
+    .message.user {
+      justify-self: end;
+      background: #242424;
+    }
+
+    .message.assistant {
+      justify-self: start;
+    }
+
+    .message-role {
+      margin-bottom: 8px;
+      color: var(--muted-soft);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .image-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--panel-soft);
+    }
+
+    .image-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      background: #111;
+    }
+
+    .image-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .composer-wrap {
+      position: fixed;
+      right: 26px;
+      bottom: 18px;
+      left: calc(292px + 26px);
+      z-index: 8;
+      padding: 18px 0 4px;
+      background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.9) 34%);
+      pointer-events: none;
+    }
+
+    .composer {
+      overflow: hidden;
+      max-width: 860px;
+      margin: 0 auto;
+      border: 1px solid var(--line-strong);
+      border-radius: 28px;
+      background: #202020;
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+    }
+
+    .composer textarea {
+      width: 100%;
+      min-height: 72px;
+      padding: 20px 22px 6px;
+      border: 0;
+      outline: none;
+      resize: vertical;
+      color: var(--text);
+      background: transparent;
+      font: inherit;
+      font-size: 16px;
+    }
+
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px 12px;
+    }
+
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .param-panel {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .param-panel .wide {
+      grid-column: 1 / -1;
+    }
+
+    .dashboard {
+      display: grid;
+      gap: 22px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .section-head h1 {
+      margin: 0;
+      font-size: 34px;
+      letter-spacing: -0.055em;
+    }
+
+    .section-head p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .metric-card,
+    .panel-card {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: rgba(18, 18, 18, 0.86);
+      box-shadow: 0 16px 60px rgba(0, 0, 0, 0.25);
+    }
+
+    .metric-card {
+      padding: 18px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .metric-value {
+      margin-top: 10px;
+      font-size: 30px;
+      font-weight: 780;
+      letter-spacing: -0.04em;
+    }
+
+    .panel-card {
+      padding: 20px;
+    }
+
+    .agent-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(340px, 0.9fr);
+      gap: 18px;
+    }
+
+    .chart {
+      width: 100%;
+      height: 220px;
+      min-height: 220px;
+    }
+
+    .overview-bars {
+      display: grid;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .overview-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) 58px;
+      gap: 12px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .overview-track {
+      overflow: hidden;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .overview-fill {
+      height: 100%;
+      min-width: 6px;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #f3efe4, #8d8a82);
+    }
+
+    .overview-note {
+      margin-top: 16px;
+      color: var(--muted-soft);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .learn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .learn-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel-soft);
+    }
+
+    .learn-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+    }
+
+    .learn-card-body {
+      padding: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .history-page-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .empty {
+      display: grid;
+      min-height: 220px;
+      place-items: center;
+      border: 1px dashed var(--line-strong);
+      border-radius: 24px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.025);
+      text-align: center;
+    }
+
+    .el-button {
+      font-weight: 680;
+    }
+
+    .el-button--primary {
+      --el-button-bg-color: var(--accent);
+      --el-button-border-color: var(--accent);
+      --el-button-text-color: var(--accent-ink);
+      --el-button-hover-bg-color: #ffffff;
+      --el-button-hover-border-color: #ffffff;
+      --el-button-hover-text-color: var(--accent-ink);
+    }
+
+    .el-input__wrapper,
+    .el-textarea__inner,
+    .el-select__wrapper {
+      background-color: #171717 !important;
+      border-radius: 14px !important;
+      box-shadow: 0 0 0 1px var(--line) inset !important;
+    }
+
+    .el-input__inner,
+    .el-textarea__inner,
+    .el-select__placeholder,
+    .el-select__selected-item {
+      color: var(--text) !important;
+    }
+
+    .el-drawer {
+      background: #101010 !important;
+      color: var(--text) !important;
+    }
+
+    .el-drawer__title {
+      color: var(--text) !important;
+    }
+
+    @media (max-width: 1180px) {
+      .app-shell {
+        grid-template-columns: 240px minmax(0, 1fr);
+      }
+
+      .composer-wrap {
+        left: calc(240px + 26px);
+      }
+
+      .metric-grid,
+      .learn-grid,
+      .history-page-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .agent-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      body {
+        overflow: auto;
+      }
+
+      .app-shell {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        max-height: 260px;
+        overflow: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .main {
+        min-height: 100vh;
+      }
+
+      .topbar,
+      .section-head,
+      .composer-actions {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .content {
+        padding: 16px 16px 220px;
+      }
+
+      .composer-wrap {
+        right: 16px;
+        bottom: 14px;
+        left: 16px;
+      }
+
+      .image-grid,
+      .metric-grid,
+      .learn-grid,
+      .history-page-grid,
+      .param-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <script id="initial-state" type="application/json">
+    {{ {
+      "runtime_message": runtime_message,
+      "agent_status": agent_status,
+      "auto_web_status": auto_web_status,
+      "agent_recent": agent_recent,
+      "history": history,
+      "campaign_options": campaign_options,
+      "platform_options": platform_options,
+      "style_options": style_options,
+      "form": form
+    } | tojson }}
+  </script>
+
+  <div id="boot-fallback" class="boot-fallback">
+    <div class="boot-card">
+      <h1>正在加载前端界面</h1>
+      <p>如果这里长时间停留，通常是右侧浏览器无法加载 Vue、Element Plus 或 ECharts 的 CDN 资源。请确认网络可访问，或刷新页面重试。</p>
+    </div>
+  </div>
+
+  <div id="app" v-cloak>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div>
+            <div class="brand-title">Visual Agent</div>
+            <div class="brand-subtitle">AI commercial studio</div>
+          </div>
+          <el-tag effect="dark" round>Local</el-tag>
+        </div>
+
+        <el-button class="side-action" @click="newChat">新对话</el-button>
+
+        <div class="side-section">
+          <div class="side-label">页面</div>
+          <button class="nav-item" :class="{ active: page === 'studio' }" @click="switchPage('studio')">商业视觉生成</button>
+          <button class="nav-item" :class="{ active: page === 'agent' }" @click="switchPage('agent')">Agent 学习状态</button>
+          <button class="nav-item" :class="{ active: page === 'history' }" @click="switchPage('history')">历史生成</button>
+        </div>
+
+        <div class="side-section history-section">
+          <div class="side-label">历史图片</div>
+          <div class="history-list">
+            <button class="history-item" v-for="item in history" :key="item.filename" @click="switchPage('history')">
+              <img class="history-thumb" :src="item.url" :alt="item.filename">
+              <span class="history-meta">
+                <span class="history-title">${ item.filename }</span>
+                <span class="history-caption">最近生成</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="account">
+          <div class="avatar">AI</div>
+          <div>
+            <div>Andrew</div>
+            <div class="brand-subtitle">${ state.runtime_message }</div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="page-tabs">
+            <button class="page-tab" :class="{ active: page === 'studio' }" @click="switchPage('studio')">生成</button>
+            <button class="page-tab" :class="{ active: page === 'agent' }" @click="switchPage('agent')">Agent</button>
+            <button class="page-tab" :class="{ active: page === 'history' }" @click="switchPage('history')">历史</button>
+          </div>
+
+          <div class="runtime">
+            <span class="status-dot"></span>
+            <span>${ state.agent_status.status_label } · 已学习 ${ state.agent_status.learned_count } 张</span>
+          </div>
+        </header>
+
+        <section class="content">
+          <div v-if="page === 'studio'" class="studio">
+            <div>
+              <div v-if="!messages.length" class="welcome">
+                <div>
+                  <h1>你想生成什么商业视觉？</h1>
+                  <p>输入需求即可生成快速预览。确认方向后，可以继续扩展方案或生成高清成图。</p>
+                </div>
+              </div>
+
+              <div v-else class="message-list">
+                <article class="message" :class="message.role" v-for="message in messages" :key="message.id">
+                  <div class="message-role">${ message.role === 'user' ? 'You' : 'Agent' }</div>
+                  <div>${ message.content }</div>
+                  <div v-if="message.meta" style="color: var(--muted); margin-top: 12px;">
+                    ${ message.meta.quality_mode === 'final' ? '高清成图' : '快速预览' } · ${ message.meta.steps } 步 · ${ message.meta.platform } · ${ message.meta.style }
+                  </div>
+                  <div v-if="message.images && message.images.length" class="image-grid">
+                    <div class="image-card" v-for="image in message.images" :key="image.filename">
+                      <img :src="image.url" :alt="image.label">
+                      <div class="image-card-footer">
+                        <span>${ image.label }</span>
+                        <el-link :href="image.url" download type="info">下载</el-link>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="message.actions" class="quick-actions" style="margin-top: 16px;">
+                    <el-button v-if="canGenerateFinal" type="primary" :loading="loading" @click="generateFinal">生成高清成图</el-button>
+                    <el-button v-if="canGenerateMore" :loading="loading" @click="generateMore">继续生成 3 张</el-button>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="composer-wrap">
+              <div class="composer">
+                <textarea v-model="form.subject" placeholder="有问题，尽管问。例如：生成一张蓝色汽车商业海报，背景高级简洁"></textarea>
+                <div class="composer-actions">
+                  <div class="quick-actions">
+                    <el-button round @click="drawerVisible = true">项目参数</el-button>
+                    <el-button round @click="applyExample('请生成一辆蓝色汽车的商业广告图')">汽车</el-button>
+                    <el-button round @click="applyExample('请生成一张宠物用品宣传图')">宠物</el-button>
+                    <el-button round @click="applyExample('请生成一张现代家具海报')">家具</el-button>
+                  </div>
+                  <el-button type="primary" round :loading="loading" @click="generatePreview">生成预览</el-button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="page === 'agent'" class="dashboard">
+            <div class="section-head">
+              <div>
+                <h1>Agent 学习状态</h1>
+                <p>独立监控本地资料夹与联网学习任务，观察 Agent 记忆增长和最近学习内容。</p>
+              </div>
+              <div class="quick-actions">
+                <el-button :loading="loading" @click="scanAgent">立即扫描资料夹</el-button>
+                <el-button type="primary" :loading="loading" @click="downloadNow">立即联网学习</el-button>
+                <el-button :loading="loading" @click="openUploadPicker">手动添加图片</el-button>
+                <input ref="uploadInputRef" type="file" accept="image/*" multiple style="display: none;" @change="uploadImages">
+              </div>
+            </div>
+
+            <el-alert v-if="notice" :title="notice" type="success" show-icon :closable="false"></el-alert>
+            <el-alert v-if="error" :title="error" type="error" show-icon :closable="false"></el-alert>
+
+            <div class="metric-grid">
+              <div class="metric-card">
+                <div class="metric-label">已学习图片</div>
+                <div class="metric-value">${ state.agent_status.learned_count }</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">识别状态</div>
+                <div class="metric-value" style="font-size: 20px;">${ state.agent_status.vision_status }</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">扫描间隔</div>
+                <div class="metric-value">${ state.agent_status.scan_interval }s</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">联网学习</div>
+                <div class="metric-value" style="font-size: 20px;">${ state.auto_web_status.status_label }</div>
+              </div>
+            </div>
+
+            <div class="agent-grid">
+              <div class="panel-card">
+                <div class="section-head" style="margin-bottom: 12px;">
+                  <div>
+                    <h1 style="font-size: 24px;">学习概览</h1>
+                    <p>用于观察 Agent 当前学习来源是否正常。</p>
+                  </div>
+                </div>
+                <div ref="chartRef" class="chart"></div>
+                <div class="overview-bars">
+                  <div class="overview-row" v-for="item in overviewItems" :key="item.label">
+                    <span>${ item.label }</span>
+                    <div class="overview-track">
+                      <div class="overview-fill" :style="{ width: item.percent + '%' }"></div>
+                    </div>
+                    <strong>${ item.value }</strong>
+                  </div>
+                </div>
+                <div class="overview-note">
+                  这里不是生成图片的区域，而是 Agent 的学习仪表盘：它显示本地记忆库、视觉识别结果和自动联网下载数量。
+                </div>
+              </div>
+
+              <div class="panel-card">
+                <div class="section-head" style="margin-bottom: 16px;">
+                  <div>
+                    <h1 style="font-size: 24px;">路径信息</h1>
+                    <p>Agent 会监听这些位置。</p>
+                  </div>
+                </div>
+                <el-descriptions :column="1" border>
+                  <el-descriptions-item label="监听资料夹">${ state.agent_status.watch_dir }</el-descriptions-item>
+                  <el-descriptions-item label="最近扫描">${ state.agent_status.last_scan_at }</el-descriptions-item>
+                  <el-descriptions-item label="联网学习">${ state.auto_web_status.source_dir }</el-descriptions-item>
+                  <el-descriptions-item label="下载数量">${ state.auto_web_status.downloaded_count } / ${ state.auto_web_status.max_images }</el-descriptions-item>
+                </el-descriptions>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="section-head" style="margin-bottom: 16px;">
+                <div>
+                  <h1 style="font-size: 24px;">最近学习图片</h1>
+                  <p>Agent 最近写入记忆库的参考图。</p>
+                </div>
+              </div>
+              <div v-if="state.agent_recent.length" class="learn-grid">
+                <article class="learn-card" v-for="item in state.agent_recent" :key="item.relative_path || item.filename">
+                  <img :src="item.url" :alt="item.filename">
+                  <div class="learn-card-body">
+                    <strong>${ item.filename }</strong>
+                    <div>${ item.experience_prompt || item.summary || item.orientation }</div>
+                  </div>
+                </article>
+              </div>
+              <div v-else class="empty">还没有学习图片。</div>
+            </div>
+          </div>
+
+          <div v-if="page === 'history'" class="dashboard">
+            <div class="section-head">
+              <div>
+                <h1>历史生成</h1>
+                <p>最近输出的图片会在这里集中展示，也会同步出现在左侧导航栏。</p>
+              </div>
+            </div>
+
+            <div v-if="history.length" class="history-page-grid">
+              <div class="image-card" v-for="item in history" :key="item.filename">
+                <img :src="item.url" :alt="item.filename">
+                <div class="image-card-footer">
+                  <span>${ item.filename }</span>
+                  <el-link :href="item.url" download type="info">下载</el-link>
+                </div>
+              </div>
+            </div>
+            <div v-else class="empty">还没有历史输出，先生成第一张图片。</div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <el-drawer v-model="drawerVisible" title="项目参数" size="420px">
+      <div class="param-panel">
+        <el-form-item label="模板" class="wide">
+          <el-select v-model="form.campaign_type" style="width: 100%;">
+            <el-option v-for="option in state.campaign_options" :key="option.key" :label="option.label + ' · ' + option.description" :value="option.key"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="目标平台">
+          <el-select v-model="form.platform" style="width: 100%;">
+            <el-option v-for="option in state.platform_options" :key="option.key" :label="option.label" :value="option.key"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="视觉风格">
+          <el-select v-model="form.style" style="width: 100%;">
+            <el-option v-for="option in state.style_options" :key="option.key" :label="option.label" :value="option.key"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="卖点关键词" class="wide">
+          <el-input v-model="form.selling_points" type="textarea" :rows="3" placeholder="例如：轻便、防水、夏季通勤、质感包装"></el-input>
+        </el-form-item>
+        <el-form-item label="品牌色 / 主色调" class="wide">
+          <el-input v-model="form.brand_colors" placeholder="例如：奶白、深蓝、品牌红"></el-input>
+        </el-form-item>
+        <el-form-item label="补充要求" class="wide">
+          <el-input v-model="form.extra_notes" type="textarea" :rows="3" placeholder="例如：保留标题留白、偏近景特写"></el-input>
+        </el-form-item>
+      </div>
+    </el-drawer>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.min.js"></script>
+  <script src="https://unpkg.com/echarts/dist/echarts.min.js"></script>
+  <script>
+    if (!window.Vue || !window.ElementPlus || !window.echarts) {
+      const fallback = document.getElementById("boot-fallback");
+      if (fallback) {
+        fallback.querySelector("p").textContent = "前端依赖没有加载成功。当前页面依赖 CDN 资源：Vue3、Element Plus、ECharts。请检查网络或刷新页面。";
+      }
+      throw new Error("Frontend CDN dependencies failed to load.");
+    }
+
+    const initialState = JSON.parse(document.getElementById("initial-state").textContent);
+    const { createApp, ref, reactive, computed, nextTick, onMounted } = Vue;
+
+    createApp({
+      delimiters: ["${", "}"],
+      setup() {
+        const page = ref("studio");
+        const drawerVisible = ref(false);
+        const loading = ref(false);
+        const error = ref("");
+        const notice = ref("");
+        const state = reactive(initialState);
+        const form = reactive({ ...initialState.form });
+        const images = ref([]);
+        const meta = ref(null);
+        const continueForm = ref(null);
+        const canGenerateMore = ref(false);
+        const canGenerateFinal = ref(false);
+        const messages = ref([]);
+        const chartRef = ref(null);
+        const uploadInputRef = ref(null);
+        let chart = null;
+        let chartElement = null;
+
+        const history = computed(() => state.history || []);
+        const overviewItems = computed(() => {
+          const learned = Number(state.agent_status.learned_count || 0);
+          const vision = Number(state.agent_status.vision_count || 0);
+          const downloaded = Number(state.auto_web_status.downloaded_count || 0);
+          const maxValue = Math.max(learned, vision, downloaded, 1);
+          return [
+            { label: "学习图片", value: learned, percent: Math.max(4, Math.round((learned / maxValue) * 100)) },
+            { label: "识别图片", value: vision, percent: Math.max(4, Math.round((vision / maxValue) * 100)) },
+            { label: "联网下载", value: downloaded, percent: Math.max(4, Math.round((downloaded / maxValue) * 100)) }
+          ];
+        });
+
+        function syncState(nextState) {
+          if (!nextState) return;
+          Object.assign(state, nextState);
+          nextTick(renderChart);
+        }
+
+        async function apiPost(url, payload = {}) {
+          loading.value = true;
+          error.value = "";
+          notice.value = "";
+          try {
+            const response = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            if (!response.ok) {
+              syncState(data.state);
+              throw new Error(data.error || "请求失败");
+            }
+            syncState(data.state);
+            return data;
+          } catch (err) {
+            error.value = err.message || String(err);
+            ElementPlus.ElMessage.error(error.value);
+            throw err;
+          } finally {
+            loading.value = false;
+          }
+        }
+
+        async function apiUpload(url, files) {
+          loading.value = true;
+          error.value = "";
+          notice.value = "";
+          try {
+            const formData = new FormData();
+            Array.from(files).forEach((file) => formData.append("files", file));
+            const response = await fetch(url, {
+              method: "POST",
+              body: formData
+            });
+            const data = await response.json();
+            if (!response.ok) {
+              syncState(data.state);
+              throw new Error(data.error || "上传失败");
+            }
+            syncState(data.state);
+            return data;
+          } catch (err) {
+            error.value = err.message || String(err);
+            ElementPlus.ElMessage.error(error.value);
+            throw err;
+          } finally {
+            loading.value = false;
+          }
+        }
+
+        function currentPayload() {
+          return {
+            ...form,
+            batch_token: continueForm.value && continueForm.value.batch_token ? continueForm.value.batch_token : undefined
+          };
+        }
+
+        function addMessage(role, content) {
+          const message = {
+            id: `${Date.now()}-${Math.random()}`,
+            role,
+            content
+          };
+          messages.value.push(message);
+          return message;
+        }
+
+        function clearResultActions() {
+          messages.value.forEach((message) => {
+            if (message.actions) message.actions = false;
+          });
+        }
+
+        function latestResultMessage() {
+          return [...messages.value].reverse().find((message) => message.images && message.images.length);
+        }
+
+        function applyGenerationResult(data, assistantText, options = {}) {
+          images.value = data.images || [];
+          meta.value = data.meta || null;
+          continueForm.value = data.continue_form || null;
+          canGenerateMore.value = Boolean(data.can_generate_more);
+          canGenerateFinal.value = Boolean(data.can_generate_final);
+          if (data.form && data.form.seed) form.seed = data.form.seed;
+          clearResultActions();
+          if (options.updateLatest) {
+            const message = latestResultMessage();
+            if (message) {
+              message.content = assistantText || message.content;
+              message.images = images.value;
+              message.meta = meta.value;
+              message.actions = canGenerateMore.value || canGenerateFinal.value;
+            }
+          } else if (assistantText) {
+            const message = addMessage("assistant", assistantText);
+            message.images = images.value;
+            message.meta = meta.value;
+            message.actions = canGenerateMore.value || canGenerateFinal.value;
+          }
+          nextTick(scrollStudioToBottom);
+        }
+
+        async function generatePreview() {
+          const prompt = form.subject.trim();
+          if (!prompt) {
+            ElementPlus.ElMessage.warning("请先输入生成需求。");
+            return;
+          }
+          const payload = { ...form, subject: prompt };
+          addMessage("user", prompt);
+          form.subject = "";
+          const data = await apiPost("/api/generate", payload);
+          applyGenerationResult(data, "已生成 1 张快速预览。你可以继续扩展方案，或生成高清成图。");
+        }
+
+        async function generateMore() {
+          if (!continueForm.value) return;
+          const data = await apiPost("/api/generate-more", currentPayload());
+          applyGenerationResult(data, "已继续生成另外 3 张候选图。", { updateLatest: true });
+        }
+
+        async function generateFinal() {
+          if (!continueForm.value) return;
+          const data = await apiPost("/api/generate-final", currentPayload());
+          applyGenerationResult(data, "高清成图已生成。", { updateLatest: true });
+        }
+
+        async function scanAgent() {
+          const data = await apiPost("/api/agent/scan");
+          notice.value = data.notice || "";
+          if (notice.value) ElementPlus.ElMessage.success(notice.value);
+        }
+
+        async function downloadNow() {
+          const data = await apiPost("/api/agent/download-now");
+          notice.value = data.notice || "";
+          if (notice.value) ElementPlus.ElMessage.success(notice.value);
+        }
+
+        function openUploadPicker() {
+          if (uploadInputRef.value) uploadInputRef.value.click();
+        }
+
+        async function uploadImages(event) {
+          const files = event.target.files;
+          if (!files || !files.length) return;
+          const data = await apiUpload("/api/agent/upload-images", files);
+          event.target.value = "";
+          notice.value = data.notice || "";
+          if (notice.value) ElementPlus.ElMessage.success(notice.value);
+        }
+
+        function newChat() {
+          messages.value = [];
+          images.value = [];
+          meta.value = null;
+          continueForm.value = null;
+          canGenerateMore.value = false;
+          canGenerateFinal.value = false;
+          Object.assign(form, initialState.form);
+          page.value = "studio";
+        }
+
+        function scrollStudioToBottom() {
+          if (page.value !== "studio") return;
+          window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+        }
+
+        function applyExample(text) {
+          form.subject = text;
+          page.value = "studio";
+        }
+
+        function switchPage(nextPage) {
+          page.value = nextPage;
+          nextTick(renderChart);
+          window.setTimeout(renderChart, 120);
+        }
+
+        function renderChart() {
+          if (page.value !== "agent" || !chartRef.value || !window.echarts) return;
+          if (!chartRef.value.clientWidth || !chartRef.value.clientHeight) return;
+          // Vue 切换页面时会重建图表 DOM，旧 ECharts 实例需要重新绑定到新容器。
+          if (chart && chartElement !== chartRef.value) {
+            chart.dispose();
+            chart = null;
+            chartElement = null;
+          }
+          if (!chart) {
+            chart = echarts.init(chartRef.value);
+            chartElement = chartRef.value;
+          }
+          chart.setOption({
+            backgroundColor: "transparent",
+            tooltip: { trigger: "axis" },
+            grid: { left: 40, right: 20, top: 28, bottom: 34 },
+            xAxis: {
+              type: "category",
+              data: ["学习图片", "识别图片", "联网下载"],
+              axisLine: { lineStyle: { color: "rgba(255,255,255,.18)" } },
+              axisLabel: { color: "#a7a7a1" }
+            },
+            yAxis: {
+              type: "value",
+              splitLine: { lineStyle: { color: "rgba(255,255,255,.08)" } },
+              axisLabel: { color: "#a7a7a1" }
+            },
+            series: [{
+              type: "bar",
+              barWidth: 38,
+              data: [
+                Number(state.agent_status.learned_count || 0),
+                Number(state.agent_status.vision_count || 0),
+                Number(state.auto_web_status.downloaded_count || 0)
+              ],
+              itemStyle: {
+                borderRadius: [10, 10, 0, 0],
+                color: {
+                  type: "linear",
+                  x: 0,
+                  y: 0,
+                  x2: 0,
+                  y2: 1,
+                  colorStops: [
+                    { offset: 0, color: "#f3efe4" },
+                    { offset: 1, color: "#6f6f6a" }
+                  ]
+                }
+              }
+            }]
+          });
+          chart.resize();
+        }
+
+        onMounted(() => {
+          window.addEventListener("resize", () => chart && chart.resize());
+        });
+
+        return {
+          page,
+          drawerVisible,
+          loading,
+          error,
+          notice,
+          state,
+          form,
+          images,
+          meta,
+          continueForm,
+          canGenerateMore,
+          canGenerateFinal,
+          messages,
+          history,
+          overviewItems,
+          chartRef,
+          uploadInputRef,
+          switchPage,
+          newChat,
+          applyExample,
+          generatePreview,
+          generateMore,
+          generateFinal,
+          scanAgent,
+          downloadNow,
+          openUploadPicker,
+          uploadImages
+        };
+      }
+    }).use(ElementPlus).mount("#app");
+    document.body.classList.add("app-ready");
+  </script>
+</body>
+</html>
